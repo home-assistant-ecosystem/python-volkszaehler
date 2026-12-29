@@ -37,6 +37,21 @@ The file ``example.py`` contains an example about how to use this module.
 Basically it's just a wrapper to get the JSON data from a given UUID which
 represents the device.
 
+To get unprocessed meter readings, pass ``options="raw"``. For example, to
+request the latest raw reading:
+
+.. code:: python
+
+   zaehler = Volkszaehler(
+       session,
+       uuid,
+       host="localhost",
+       param_from="now",
+       options="raw",
+   )
+   await zaehler.get_data()
+   print("Last raw reading:", zaehler.last)
+
 .. code:: bash
 
    $ http https://demo.volkszaehler.org/middleware.php/data/57acbef0-88a9-11e4-934f-6b0f9ecd95a8.json

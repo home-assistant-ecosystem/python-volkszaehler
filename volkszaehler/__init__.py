@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from urllib.parse import urlencode
 
 import aiohttp
 
@@ -10,8 +11,6 @@ from . import exceptions
 _LOGGER = logging.getLogger(__name__)
 _RESOURCE = "{schema}://{host}:{port}/middleware.php/data/{uuid}.json"
 _RESOURCE_NO_MIDDLEWARE = "{schema}://{host}:{port}/data/{uuid}.json"
-_RESOURCE_FROM = "from={param_from}"
-_RESOURCE_TO = "to={param_to}"
 
 
 class Volkszaehler(object):
@@ -27,6 +26,7 @@ class Volkszaehler(object):
         param_from="",
         param_to="",
         middleware=True,
+        options="",
     ):
         """Initialize the connection to the API."""
         self._session = session
@@ -44,12 +44,15 @@ class Volkszaehler(object):
         self.average = self.max = self.min = self.consumption = None
         self.tuples = []
 
-        _PREFIX = "?"
+        params = {}
         if param_from:
-            self.url += _PREFIX + _RESOURCE_FROM.format(param_from=param_from)
-            _PREFIX = "&"
+            params["from"] = param_from
         if param_to:
-            self.url += _PREFIX + _RESOURCE_TO.format(param_to=param_to)
+            params["to"] = param_to
+        if options:
+            params["options"] = options
+        if params:
+            self.url += "?" + urlencode(params)
 
     async def get_data(self):
         """Retrieve the data."""
@@ -65,9 +68,10 @@ class Volkszaehler(object):
             self.data = None
             raise exceptions.VolkszaehlerApiConnectionError()
 
-        self.average = self.data["data"]["average"]
-        self.max = self.data["data"]["max"][1]
-        self.min = self.data["data"]["min"][1]
-        self.consumption = self.data["data"]["consumption"]
-        self.tuples = self.data["data"]["tuples"]
-        self.last = self.data["data"]["tuples"][-1][1]
+        response_data = self.data["data"]
+        self.average = response_data.get("average")
+        self.max = (response_data.get("max") or [None, None])[1]
+        self.min = (response_data.get("min") or [None, None])[1]
+        self.consumption = response_data.get("consumption")
+        self.tuples = response_data["tuples"]
+        self.last = self.tuples[-1][1] if self.tuples else None

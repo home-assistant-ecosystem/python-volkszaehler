@@ -26,9 +26,11 @@ class MockSession:
     def __init__(self, response):
         """Initialize the mock session with a response."""
         self._response = response
+        self.url = None
 
     async def get(self, url, timeout=None):
         """Simulate a GET request."""
+        self.url = url
         return self._response
 
 
@@ -60,6 +62,39 @@ async def test_get_data_success(mock_json):
     assert v.consumption == 100
     assert v.tuples == [[0, 1], [1, 2], [2, 3]]
     assert v.last == 3
+
+
+@pytest.mark.asyncio
+async def test_get_data_raw_options():
+    """Test raw options are included in the request and raw tuples are parsed."""
+    mock_response = MockResponse(
+        200,
+        {
+            "data": {
+                "tuples": [[123, 456.7, 1]],
+                "rows": 1,
+                "average": 0,
+                "consumption": 0,
+            }
+        },
+    )
+    mock_session = MockSession(mock_response)
+    v = Volkszaehler(
+        mock_session,
+        uuid="abc123",
+        param_from="now",
+        options="raw",
+        middleware=False,
+    )
+
+    await v.get_data()
+
+    assert mock_session.url == (
+        "http://localhost:80/data/abc123.json?from=now&options=raw"
+    )
+    assert v.last == 456.7
+    assert v.max is None
+    assert v.min is None
 
 
 @pytest.mark.asyncio
